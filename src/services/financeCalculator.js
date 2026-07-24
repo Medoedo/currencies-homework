@@ -1,12 +1,17 @@
-import { convertAmount } from "./currencyService.js";
+import { convertAmountWithRate } from "./currencyService.js";
 import { extractPaidTransactions } from "../utils/transactions.js";
 
 export async function calculateDailyTotal(sources, targetCurrency = "USD") {
+    const totalsByCurrencyMap = new Map();
+    const usedRatesMap = new Map();
+
     const result = {
         total: 0,
         currency: targetCurrency,
         processedTransactions: 0,
         skippedSources: 0,
+        totalsByCurrency: {},
+        usedRates: [],
     };
 
     for (const source of sources) {
@@ -18,10 +23,38 @@ export async function calculateDailyTotal(sources, targetCurrency = "USD") {
         }
 
         for (const transaction of transactions) {
-            result.total += await convertAmount(transaction.amount, transaction.currency, targetCurrency);
+            const nextTotalByCurrency = (totalsByCurrencyMap.get(transaction.currency) || 0) + transaction.amount;
+            totalsByCurrencyMap.set(transaction.currency, nextTotalByCurrency);
+
+            const { convertedAmount, rate } = await convertAmountWithRate(
+                transaction.amount,
+                transaction.currency,
+                targetCurrency,
+            );
+
+            result.total += convertedAmount;
             result.processedTransactions += 1;
+
+            const ratePair = `${transaction.currency}->${targetCurrency}`;
+            const existingRateInfo = usedRatesMap.get(ratePair);
+
+            if (existingRateInfo) {
+                existingRateInfo.conversions += 1;
+                continue;
+            }
+
+            usedRatesMap.set(ratePair, {
+                pair: ratePair,
+                from: transaction.currency,
+                to: targetCurrency,
+                rate,
+                conversions: 1,
+            });
         }
     }
+
+    result.totalsByCurrency = Object.fromEntries(totalsByCurrencyMap.entries());
+    result.usedRates = Array.from(usedRatesMap.values());
 
     return result;
 }

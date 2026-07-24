@@ -34,3 +34,12 @@ export async function convertAmount(amount, fromCurrency, toCurrency) {
     const rate = await getCurrencyRate(fromCurrency, toCurrency);
     return amount * rate;
 }
+
+export async function convertAmountWithRate(amount, fromCurrency, toCurrency) {
+    const rate = await getCurrencyRate(fromCurrency, toCurrency);
+
+    return {
+        convertedAmount: amount * rate,
+        rate,
+    };
+}
