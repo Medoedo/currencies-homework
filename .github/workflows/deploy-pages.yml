@@ -39,6 +39,9 @@ jobs:
           FINANCE_API_KEY: ${{ secrets.FINANCE_API_KEY }}
         run: npm run build
 
+      - name: Add .nojekyll
+        run: touch ./out/.nojekyll
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
