@@ -1,5 +1,5 @@
-import { buildFinanceReport } from "@/app/lib/finance/report";
-import type { FinanceCalculationResult, FinanceSourceError } from "@/app/lib/finance/types";
+import { buildFinanceReport } from "@/lib/finance/report";
+import type { FinanceCalculationResult, FinanceSourceError } from "@/lib/finance/types";
 
 function formatMoney(value: number, currency: string): string {
     return new Intl.NumberFormat("en-US", {
