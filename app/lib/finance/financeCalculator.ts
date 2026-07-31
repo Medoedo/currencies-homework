@@ -1,11 +1,15 @@
-import { convertAmountWithRate } from "./currencyService.js";
-import { extractPaidTransactions } from "../utils/transactions.js";
+import { convertAmountWithRate } from "./currencyService";
+import { extractPaidTransactions } from "./transactions";
+import type { FinanceCalculationResult, FinanceSourcePayload, UsedRate } from "./types";
 
-export async function calculateDailyTotal(sources, targetCurrency = "USD") {
-    const totalsByCurrencyMap = new Map();
-    const usedRatesMap = new Map();
+export async function calculateDailyTotal(
+    sources: FinanceSourcePayload[],
+    targetCurrency = "USD",
+): Promise<FinanceCalculationResult> {
+    const totalsByCurrencyMap = new Map<string, number>();
+    const usedRatesMap = new Map<string, UsedRate>();
 
-    const result = {
+    const result: FinanceCalculationResult = {
         total: 0,
         currency: targetCurrency,
         processedTransactions: 0,
@@ -23,7 +27,7 @@ export async function calculateDailyTotal(sources, targetCurrency = "USD") {
         }
 
         for (const transaction of transactions) {
-            const nextTotalByCurrency = (totalsByCurrencyMap.get(transaction.currency) || 0) + transaction.amount;
+            const nextTotalByCurrency = (totalsByCurrencyMap.get(transaction.currency) ?? 0) + transaction.amount;
             totalsByCurrencyMap.set(transaction.currency, nextTotalByCurrency);
 
             const { convertedAmount, rate } = await convertAmountWithRate(

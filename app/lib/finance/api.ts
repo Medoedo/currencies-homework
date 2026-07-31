@@ -1,6 +1,8 @@
+import type { FinanceSourceError, FinanceSourcePayload } from "./types";
+
 const API_KEY_HEADER = "x-api-key";
 
-async function fetchJson(url, apiKey) {
+async function fetchJson(url: string, apiKey: string): Promise<FinanceSourcePayload> {
     const response = await fetch(url, {
         method: "GET",
         headers: {
@@ -17,11 +19,14 @@ async function fetchJson(url, apiKey) {
     return response.json();
 }
 
-export async function fetchFinanceSources(urls, apiKey) {
+export async function fetchFinanceSources(
+    urls: string[],
+    apiKey: string,
+): Promise<{ payloads: FinanceSourcePayload[]; errors: FinanceSourceError[] }> {
     const responses = await Promise.allSettled(urls.map((url) => fetchJson(url, apiKey)));
 
-    const errors = [];
-    const payloads = [];
+    const errors: FinanceSourceError[] = [];
+    const payloads: FinanceSourcePayload[] = [];
 
     responses.forEach((result, index) => {
         if (result.status === "fulfilled") {
@@ -31,7 +36,7 @@ export async function fetchFinanceSources(urls, apiKey) {
 
         errors.push({
             url: urls[index],
-            reason: result.reason?.message || "Unknown finance API error",
+            reason: result.reason instanceof Error ? result.reason.message : "Unknown finance API error",
         });
     });
 

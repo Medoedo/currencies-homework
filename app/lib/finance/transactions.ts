@@ -1,8 +1,10 @@
-function isObject(value) {
+import type { FinanceSourcePayload, PaidTransaction } from "./types";
+
+function isRecord(value: unknown): value is Record<string, unknown> {
     return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-function parseAmountCurrencyString(entry) {
+function parseAmountCurrencyString(entry: unknown): PaidTransaction | null {
     if (typeof entry !== "string") {
         return null;
     }
@@ -28,17 +30,19 @@ function parseAmountCurrencyString(entry) {
     };
 }
 
-function normalizeObjectTransaction(transaction) {
-    if (!isObject(transaction)) {
+function normalizeObjectTransaction(transaction: unknown): PaidTransaction | null {
+    if (!isRecord(transaction)) {
         return null;
     }
 
-    if (transaction.type && transaction.type !== "paid") {
+    const transactionType = transaction.type;
+    if (transactionType !== undefined && transactionType !== "paid") {
         return null;
     }
 
     const amount = Number(transaction.amount);
-    const currency = typeof transaction.currency === "string" ? transaction.currency.trim().toUpperCase() : "";
+    const currencyRaw = transaction.currency;
+    const currency = typeof currencyRaw === "string" ? currencyRaw.trim().toUpperCase() : "";
 
     if (!Number.isFinite(amount) || amount < 0) {
         return null;
@@ -56,7 +60,7 @@ function normalizeObjectTransaction(transaction) {
     };
 }
 
-function collectTransactions(input, output) {
+function collectTransactions(input: unknown, output: PaidTransaction[]): void {
     if (Array.isArray(input)) {
         for (const item of input) {
             const parsedString = parseAmountCurrencyString(item);
@@ -76,11 +80,15 @@ function collectTransactions(input, output) {
         return;
     }
 
-    if (!isObject(input)) {
+    if (!isRecord(input)) {
         return;
     }
 
-    const hasTransactionShape = "amount" in input || "currency" in input || "type" in input;
+    const hasTransactionShape =
+        "amount" in input ||
+        "currency" in input ||
+        "type" in input;
+
     if (hasTransactionShape) {
         const normalizedObject = normalizeObjectTransaction(input);
         if (normalizedObject) {
@@ -93,8 +101,8 @@ function collectTransactions(input, output) {
     }
 }
 
-export function extractPaidTransactions(source) {
-    const transactions = [];
+export function extractPaidTransactions(source: FinanceSourcePayload): PaidTransaction[] {
+    const transactions: PaidTransaction[] = [];
     collectTransactions(source, transactions);
     return transactions;
 }
